@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Physics Motion Simulation</title>
+  <style>
+    body {
+      margin: 0;
+      background: #111;
+      font-family: monospace;
+      color: white;
+      text-align: center;
+    }
+    canvas {
+      display: block;
+      margin: auto;
+      background: #1a0000;
+      border: 2px solid #333;
+    }
+  </style>
+</head>
+<body>
+
+<h3>Physics Motion Simulation</h3>
+<p>Arrow Keys / WASD to move • Space to jump</p>
+
+<canvas id="game" width="700" height="450"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// Player
+let player = {
+  x: 330,
+  y: 350,
+  w: 40,
+  h: 40,
+  vx: 0,
+  vy: 0,
+  speed: 0.6,
+  jumping: false
+};
+
+// Game state
+let obstacles = [];
+let coins = [];
+let score = 0;
+let speed = 3;
+let lavaOffset = 0;
+
+// Controls
+let keys = {};
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+// Spawners
+function spawnObstacle() {
+  obstacles.push({
+    x: Math.random() * 660,
+    y: -40,
+    w: 40,
+    h: 40
+  });
+}
+
+function spawnCoin() {
+  coins.push({
+    x: Math.random() * 670,
+    y: -20,
+    r: 10
+  });
+}
+
+// Main game loop
+function update() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Lava animation
+  lavaOffset += speed;
+  for (let i = 0; i < canvas.width; i += 20) {
+    ctx.fillStyle = i % 40 === 0 ? "#ff4500" : "#ff2200";
+    ctx.fillRect(i, 400 + Math.sin((i + lavaOffset) * 0.05) * 4, 20, 50);
+  }
+
+  // Movement
+  if (keys["ArrowLeft"] || keys["a"]) player.vx -= player.speed;
+  if (keys["ArrowRight"] || keys["d"]) player.vx += player.speed;
+  if ((keys["ArrowUp"] || keys["w"] || keys[" "]) && !player.jumping) {
+    player.vy = -13;
+    player.jumping = true;
+  }
+
+  // Physics
+  player.vy += 0.7;
+  player.x += player.vx;
+  player.y += player.vy;
+  player.vx *= 0.85;
+
+  // Ground
+  if (player.y >= 350) {
+    player.y = 350;
+    player.vy = 0;
+    player.jumping = false;
+  }
+
+  player.x = Math.max(0, Math.min(player.x, canvas.width - player.w));
+
+  // Draw player
+  ctx.fillStyle = "yellow";
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+
+  // Obstacles
+  ctx.fillStyle = "#330000";
+  obstacles.forEach(o => {
+    o.y += speed;
+    ctx.fillRect(o.x, o.y, o.w, o.h);
+
+    if (
+      player.x < o.x + o.w &&
+      player.x + player.w > o.x &&
+      player.y < o.y + o.h &&
+      player.y + player.h > o.y
+    ) {
+      endGame();
+    }
+  });
+
+  // Coins
+  ctx.fillStyle = "gold";
+  coins.forEach(c => {
+    c.y += speed;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (
+      Math.abs(player.x + 20 - c.x) < 20 &&
+      Math.abs(player.y + 20 - c.y) < 20
+    ) {
+      score += 50;
+      c.collected = true;
+    }
+  });
+
+  obstacles = obstacles.filter(o => o.y < canvas.height);
+  coins = coins.filter(c => !c.collected && c.y < canvas.height);
+
+  score += 0.2;
+  speed += 0.0007;
+
+  ctx.fillStyle = "white";
+  ctx.fillText("Score: " + Math.floor(score), 10, 20);
+
+  requestAnimationFrame(update);
+}
+
+function endGame() {
+  alert("Game Over! Score: " + Math.floor(score));
+  location.reload();
+}
+
+// START GAME
+setInterval(spawnObstacle, 900);
+setInterval(spawnCoin, 1400);
+update();
+</script>
+
+</body>
+</html>
